@@ -1,0 +1,25 @@
+import { CATEGORIES, SIZES } from '../utils/format.js';
+
+function Chips({ label, options, value, onChange, allLabel }) {
+  return (
+    <div className="chips" role="group" aria-label={label}>
+      <button className={`chip ${value === '' ? 'active' : ''}`} onClick={() => onChange('')}>
+        {allLabel}
+      </button>
+      {options.map((o) => (
+        <button key={o} className={`chip ${value === o ? 'active' : ''}`} onClick={() => onChange(o)}>
+          {o}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function Filters({ category, size, onCategory, onSize }) {
+  return (
+    <section className="filters">
+      <Chips label="Categoria" options={CATEGORIES} value={category} onChange={onCategory} allLabel="Todas" />
+      <Chips label="Tamanho" options={SIZES} value={size} onChange={onSize} allLabel="Todos os tamanhos" />
+    </section>
+  );
+}
