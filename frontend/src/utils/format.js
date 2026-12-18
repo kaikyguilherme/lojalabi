@@ -1,5 +1,8 @@
-export const CATEGORIES = ['Conjuntos', 'Sutiãs', 'Calcinhas', 'Pijamas'];
-export const SIZES = ['P', 'M', 'G', 'GG'];
+export const CATEGORIES = ['Conjuntos', 'Bodies', 'Camisolas', 'Pijamas', 'Fantasias', 'Sutiãs', 'Calcinhas'];
+export const SIZES = ['P', 'M', 'G', 'GG', 'U', '46', '48', '50', '52', '54', '56']; // U = tamanho único
+
+export const sizeLabel = (s) => (s === 'U' ? 'Único' : s);
+export const sortBySize = (a, b) => SIZES.indexOf(a.size) - SIZES.indexOf(b.size);
 
 export const money = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -12,7 +15,7 @@ export function buildWhatsAppUrl(items, total) {
   const phone = (import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '');
 
   const lines = items.map(
-    (i) => `• ${i.qty}x ${i.name} (Tam. ${i.size}) — ${money(i.price * i.qty)}`
+    (i) => `• ${i.qty}x ${i.name} (${i.color}, Tam. ${sizeLabel(i.size)}) — ${money(i.price * i.qty)}`
   );
   const text = [
     `Olá! Gostaria de fazer um pedido na ${store}:`,

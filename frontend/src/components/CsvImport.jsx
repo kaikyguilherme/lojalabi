@@ -2,9 +2,10 @@ import { useState } from 'react';
 import api from '../api';
 
 const TEMPLATE =
-  'nome,descricao,categoria,preco,tamanhos\n' +
-  'Conjunto Rosé Renda,Conjunto de renda com bojo,Conjuntos,"129,90",P M G\n' +
-  'Calcinha Algodão,Calcinha confortável,Calcinhas,"29,90",P M G GG\n';
+  'nome,descricao,categoria,preco,cor,tamanho,quantidade\n' +
+  'Conjunto Rachel,,Conjuntos,"74,90",Vermelho,M,2\n' +
+  'Conjunto Rachel,,Conjuntos,"74,90",Branco,GG,1\n' +
+  'Body Ousada,,Bodies,"79,90",Preto,G,3\n';
 
 export default function CsvImport({ onDone }) {
   const [file, setFile] = useState(null);
@@ -42,11 +43,14 @@ export default function CsvImport({ onDone }) {
 
   return (
     <form className="panel" onSubmit={submit}>
-      <h2>Importar peças por CSV</h2>
+      <h2>Importar estoque por CSV</h2>
       <p className="muted">
         No Google Planilhas: <em>Arquivo → Fazer download → Valores separados por vírgula (.csv)</em>.
-        Colunas: <code>nome, descricao, categoria, preco, tamanhos</code>. Tamanhos: <code>P M G</code> ou <code>P/M/G</code>.
-        As peças entram <strong>sem foto</strong>; depois é só editar cada uma e enviar a imagem.
+        Uma linha para cada cor e tamanho, com as colunas{' '}
+        <code>nome, categoria, preco, cor, tamanho, quantidade</code> (<code>descricao</code> é opcional).
+        Linhas com o mesmo nome viram uma única peça com várias cores e tamanhos.
+        Se a peça já existe, o estoque dela é <strong>atualizado</strong> com o da planilha (a foto fica como está).
+        Peças novas entram <strong>sem foto</strong>: edite cada uma e envie a imagem.
       </p>
       <div className="row">
         <input type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files[0] || null)} />
@@ -56,10 +60,12 @@ export default function CsvImport({ onDone }) {
       {error && <p className="error">{error}</p>}
       {result && (
         <div className="import-result">
-          <p><strong>{result.imported}</strong> peça(s) importada(s).</p>
+          <p>
+            <strong>{result.created}</strong> peça(s) nova(s) e <strong>{result.updated}</strong> atualizada(s).
+          </p>
           {result.errors?.length > 0 && (
             <ul className="error">
-              {result.errors.map((er) => <li key={er.line}>Linha {er.line}: {er.message}</li>)}
+              {result.errors.map((er, idx) => <li key={idx}>Linha {er.line}: {er.message}</li>)}
             </ul>
           )}
         </div>

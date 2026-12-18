@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import api from '../api';
-import { CATEGORIES, SIZES, thumb } from '../utils/format.js';
+import { CATEGORIES, SIZES, sizeLabel, thumb } from '../utils/format.js';
+
+const emptyVariant = (color = '') => ({ color, size: 'M', stock: '1' });
 
 export default function ProductForm({ product, onSaved, onCancel }) {
   const [form, setForm] = useState({
@@ -8,29 +10,48 @@ export default function ProductForm({ product, onSaved, onCancel }) {
     description: product?.description || '',
     category: product?.category || CATEGORIES[0],
     price: product ? String(product.price).replace('.', ',') : '',
-    sizes: product?.sizes || [],
     active: product?.active ?? true,
   });
+  const [variants, setVariants] = useState(
+    product?.variants?.length
+      ? product.variants.map((v) => ({ color: v.color, size: v.size, stock: String(v.stock) }))
+      : [emptyVariant()]
+  );
   const [file, setFile] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
-  const toggleSize = (s) =>
-    setForm((f) => ({ ...f, sizes: f.sizes.includes(s) ? f.sizes.filter((x) => x !== s) : [...f.sizes, s] }));
+  const setVariant = (i, field, value) =>
+    setVariants((list) => list.map((v, idx) => (idx === i ? { ...v, [field]: value } : v)));
+  const addVariant = () => setVariants((list) => [...list, emptyVariant(list[list.length - 1]?.color || '')]);
+  const removeVariant = (i) => setVariants((list) => list.filter((_, idx) => idx !== i));
 
   const submit = async (e) => {
     e.preventDefault();
     setError('');
-    if (!form.sizes.length) return setError('Selecione ao menos um tamanho.');
+
+    if (!variants.length) return setError('Adicione ao menos uma cor e tamanho.');
+    const seen = new Set();
+    for (const v of variants) {
+      if (!v.color.trim()) return setError('Preencha a cor de todas as linhas.');
+      const n = Number(v.stock);
+      if (v.stock === '' || !Number.isInteger(n) || n < 0) return setError('A quantidade deve ser um número inteiro (0 ou mais).');
+      const k = `${v.color.trim().toLowerCase()}|${v.size}`;
+      if (seen.has(k)) return setError(`Cor e tamanho repetidos: ${v.color.trim()} ${sizeLabel(v.size)}.`);
+      seen.add(k);
+    }
 
     const fd = new FormData();
     fd.append('name', form.name);
     fd.append('description', form.description);
     fd.append('category', form.category);
     fd.append('price', form.price);
-    fd.append('sizes', JSON.stringify(form.sizes));
     fd.append('active', form.active);
+    fd.append(
+      'variants',
+      JSON.stringify(variants.map((v) => ({ color: v.color.trim(), size: v.size, stock: Number(v.stock) })))
+    );
     if (file) fd.append('image', file);
 
     setSaving(true);
@@ -69,21 +90,41 @@ export default function ProductForm({ product, onSaved, onCancel }) {
       </div>
 
       <fieldset>
-        <legend>Tamanhos disponíveis</legend>
-        <div className="sizes">
-          {SIZES.map((s) => (
-            <button type="button" key={s} className={`size ${form.sizes.includes(s) ? 'active' : ''}`} onClick={() => toggleSize(s)}>
-              {s}
-            </button>
-          ))}
-        </div>
+        <legend>Cores, tamanhos e quantidade em estoque</legend>
+        {variants.map((v, i) => (
+          <div className="variant-row" key={i}>
+            <input
+              placeholder="Cor (ex.: Vermelho)"
+              value={v.color}
+              onChange={(e) => setVariant(i, 'color', e.target.value)}
+              maxLength={40}
+              aria-label="Cor"
+            />
+            <select value={v.size} onChange={(e) => setVariant(i, 'size', e.target.value)} aria-label="Tamanho">
+              {SIZES.map((s) => <option key={s} value={s}>{sizeLabel(s)}</option>)}
+            </select>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              inputMode="numeric"
+              value={v.stock}
+              onChange={(e) => setVariant(i, 'stock', e.target.value)}
+              aria-label="Quantidade"
+            />
+            <button type="button" className="icon-btn" onClick={() => removeVariant(i)} aria-label="Remover linha">🗑️</button>
+          </div>
+        ))}
+        <button type="button" className="btn small outline" onClick={addVariant}>+ Adicionar cor / tamanho</button>
       </fieldset>
 
       <label>Foto (galeria ou câmera)
         <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0] || null)} />
       </label>
       {product?.imageUrl && !file && <img className="form-thumb" src={thumb(product.imageUrl, 200)} alt="Foto atual" />}
-      {!product?.imageUrl && !file && <p className="muted">Sem foto: a peça só aparece na vitrine depois que você enviar uma imagem.</p>}
+      {!product?.imageUrl && !file && (
+        <p className="muted">Sem foto: a peça só aparece na vitrine depois que você enviar uma imagem.</p>
+      )}
 
       <label className="check">
         <input type="checkbox" checked={form.active} onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))} />

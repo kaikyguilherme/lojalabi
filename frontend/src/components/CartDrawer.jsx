@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { useCart } from '../context/CartContext.jsx';
-import { money, thumb, buildWhatsAppUrl } from '../utils/format.js';
+import { money, thumb, buildWhatsAppUrl, sizeLabel, sortBySize } from '../utils/format.js';
 
 export default function CartDrawer() {
-  const { items, total, isOpen, closeCart, setQty, changeSize, removeItem } = useCart();
+  const { items, total, isOpen, closeCart, setQty, changeVariant, removeItem } = useCart();
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && closeCart();
@@ -34,15 +34,33 @@ export default function CartDrawer() {
                 <strong>{i.name}</strong>
                 <span>{money(i.price)}</span>
                 <div className="cart-controls">
-                  <select value={i.size} onChange={(e) => changeSize(i.key, e.target.value)} aria-label="Tamanho">
-                    {i.sizes.map((s) => <option key={s}>{s}</option>)}
+                  <select
+                    value={`${i.color}|${i.size}`}
+                    onChange={(e) => {
+                      const [c, s] = e.target.value.split('|');
+                      changeVariant(i.key, c, s);
+                    }}
+                    aria-label="Cor e tamanho"
+                  >
+                    {[...i.variants].sort((a, b) => a.color.localeCompare(b.color) || sortBySize(a, b)).map((v) => (
+                      <option key={`${v.color}|${v.size}`} value={`${v.color}|${v.size}`}>
+                        {v.color} · {sizeLabel(v.size)}
+                      </option>
+                    ))}
                   </select>
                   <div className="qty">
                     <button onClick={() => setQty(i.key, i.qty - 1)} aria-label="Diminuir">−</button>
                     <span>{i.qty}</span>
-                    <button onClick={() => setQty(i.key, i.qty + 1)} aria-label="Aumentar">+</button>
+                    <button
+                      onClick={() => setQty(i.key, i.qty + 1)}
+                      disabled={i.qty >= i.stock}
+                      aria-label="Aumentar"
+                    >
+                      +
+                    </button>
                   </div>
                 </div>
+                {i.qty >= i.stock && <small className="muted">Máximo disponível: {i.stock}</small>}
               </div>
               <button className="icon-btn" onClick={() => removeItem(i.key)} aria-label="Remover">🗑️</button>
             </div>

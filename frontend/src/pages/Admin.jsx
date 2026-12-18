@@ -6,6 +6,14 @@ import ProductForm from '../components/ProductForm.jsx';
 import CsvImport from '../components/CsvImport.jsx';
 import { money, thumb } from '../utils/format.js';
 
+// Resumo do estoque de uma peça: "7 un. · 3 cor(es)"
+function stockInfo(p) {
+  const vs = p.variants || [];
+  const total = vs.reduce((s, v) => s + v.stock, 0);
+  const colors = new Set(vs.map((v) => v.color)).size;
+  return `${total} un. · ${colors} cor(es)`;
+}
+
 export default function Admin() {
   const { username, logout } = useAuth();
   const [products, setProducts] = useState([]);
@@ -69,27 +77,31 @@ export default function Admin() {
             {error && <p className="error">{error}</p>}
 
             <div className="admin-list">
-              {products.map((p) => (
-                <div className="admin-item" key={p._id}>
-                  {p.imageUrl ? <img src={thumb(p.imageUrl, 160)} alt="" /> : <div className="no-img">Sem foto</div>}
-                  <div className="admin-info">
-                    <strong>{p.name}</strong>
-                    <span>{p.category} · {money(p.price)} · {p.sizes.join(' ')}</span>
-                    <span className="tags">
-                      {!p.imageUrl && <em className="tag warn-tag">Foto pendente</em>}
-                      {!p.active && <em className="tag">Oculta</em>}
-                    </span>
-                    <small className="muted">
-                      Criada por {p.createdBy || '—'} · Atualizada por {p.updatedBy || '—'} em{' '}
-                      {new Date(p.updatedAt).toLocaleString('pt-BR')}
-                    </small>
+              {products.map((p) => {
+                const total = (p.variants || []).reduce((s, v) => s + v.stock, 0);
+                return (
+                  <div className="admin-item" key={p._id}>
+                    {p.imageUrl ? <img src={thumb(p.imageUrl, 160)} alt="" /> : <div className="no-img">Sem foto</div>}
+                    <div className="admin-info">
+                      <strong>{p.name}</strong>
+                      <span>{p.category} · {money(p.price)} · {stockInfo(p)}</span>
+                      <span className="tags">
+                        {!p.imageUrl && <em className="tag warn-tag">Foto pendente</em>}
+                        {total === 0 && <em className="tag warn-tag">Sem estoque</em>}
+                        {!p.active && <em className="tag">Oculta</em>}
+                      </span>
+                      <small className="muted">
+                        Criada por {p.createdBy || '—'} · Atualizada por {p.updatedBy || '—'} em{' '}
+                        {new Date(p.updatedAt).toLocaleString('pt-BR')}
+                      </small>
+                    </div>
+                    <div className="admin-btns">
+                      <button className="btn small" onClick={() => setEditing(p)}>Editar</button>
+                      <button className="btn small danger" onClick={() => remove(p)}>Excluir</button>
+                    </div>
                   </div>
-                  <div className="admin-btns">
-                    <button className="btn small" onClick={() => setEditing(p)}>Editar</button>
-                    <button className="btn small danger" onClick={() => remove(p)}>Excluir</button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
               {!loading && products.length === 0 && <p className="muted center">Nenhuma peça cadastrada.</p>}
             </div>
           </>

@@ -1,6 +1,6 @@
-import { CATEGORIES, SIZES } from '../utils/format.js';
+import { CATEGORIES, SIZES, sizeLabel } from '../utils/format.js';
 
-function Chips({ label, options, value, onChange, allLabel }) {
+function Chips({ label, options, value, onChange, allLabel, labelFn = (o) => o }) {
   return (
     <div className="chips" role="group" aria-label={label}>
       <button className={`chip ${value === '' ? 'active' : ''}`} onClick={() => onChange('')}>
@@ -8,7 +8,7 @@ function Chips({ label, options, value, onChange, allLabel }) {
       </button>
       {options.map((o) => (
         <button key={o} className={`chip ${value === o ? 'active' : ''}`} onClick={() => onChange(o)}>
-          {o}
+          {labelFn(o)}
         </button>
       ))}
     </div>
@@ -19,7 +19,7 @@ export default function Filters({ category, size, onCategory, onSize }) {
   return (
     <section className="filters">
       <Chips label="Categoria" options={CATEGORIES} value={category} onChange={onCategory} allLabel="Todas" />
-      <Chips label="Tamanho" options={SIZES} value={size} onChange={onSize} allLabel="Todos os tamanhos" />
+      <Chips label="Tamanho" options={SIZES} value={size} onChange={onSize} allLabel="Todos os tamanhos" labelFn={sizeLabel} />
     </section>
   );
 }
