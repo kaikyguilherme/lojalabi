@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
-export const CATEGORIES = ['Conjuntos', 'Bodies', 'Camisolas', 'Pijamas', 'Fantasias', 'Sutiãs', 'Calcinhas'];
+export const CATEGORIES = ['Conjuntos', 'Body', 'Camisolas', 'Pijamas', 'Fantasias', 'Personalizados', 'Sutiãs', 'Calcinhas'];
+export const MAX_EXTRA_IMAGES = 5; // além da foto principal (frente)
 export const SIZES = ['P', 'M', 'G', 'GG', 'U', '46', '48', '50', '52', '54', '56']; // U = tamanho único
 
 // Chave para comparar nomes sem depender de acento, maiúsculas ou espaços
@@ -33,6 +34,15 @@ const variantSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// Fotos adicionais (verso, detalhes...). A foto principal continua em imageUrl.
+const extraImageSchema = new mongoose.Schema(
+  {
+    url: { type: String, required: true },
+    publicId: { type: String, required: true },
+  },
+  { _id: false }
+);
+
 const productSchema = new mongoose.Schema(
   {
     name: { type: String, required: [true, 'Nome é obrigatório'], trim: true, maxlength: 120 },
@@ -54,8 +64,16 @@ const productSchema = new mongoose.Schema(
         },
       ],
     },
-    imageUrl: { type: String, default: '' }, // vazio = foto pendente (não aparece na vitrine)
+    imageUrl: { type: String, default: '' }, // foto principal (frente); vazio = foto pendente (não aparece na vitrine)
     imagePublicId: { type: String, default: '' },
+    extraImages: {
+      type: [extraImageSchema],
+      default: [],
+      validate: {
+        validator: (v) => v.length <= MAX_EXTRA_IMAGES,
+        message: `Máximo de ${MAX_EXTRA_IMAGES} fotos adicionais`,
+      },
+    },
     active: { type: Boolean, default: true },
     // Auditoria básica
     createdBy: { type: String, default: '' },

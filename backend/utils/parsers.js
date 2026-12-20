@@ -56,6 +56,6 @@ const CATEGORY_MAP = Object.fromEntries(
     return [[base, c], [base.replace(/s$/, ''), c]]; // aceita singular
   })
 );
-Object.assign(CATEGORY_MAP, { body: 'Bodies', bodies: 'Bodies', trio: 'Conjuntos', kit: 'Conjuntos' });
+Object.assign(CATEGORY_MAP, { body: 'Body', bodies: 'Body', bodys: 'Body', trio: 'Conjuntos', kit: 'Conjuntos' });
 
 export const normalizeCategory = (value) => CATEGORY_MAP[normalizeKey(value)] || null;

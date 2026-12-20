@@ -5,7 +5,7 @@ const TEMPLATE =
   'nome,descricao,categoria,preco,cor,tamanho,quantidade\n' +
   'Conjunto Rachel,,Conjuntos,"74,90",Vermelho,M,2\n' +
   'Conjunto Rachel,,Conjuntos,"74,90",Branco,GG,1\n' +
-  'Body Ousada,,Bodies,"79,90",Preto,G,3\n';
+  'Body Ousada,,Body,"79,90",Preto,G,3\n';
 
 export default function CsvImport({ onDone }) {
   const [file, setFile] = useState(null);
@@ -48,6 +48,7 @@ export default function CsvImport({ onDone }) {
         No Google Planilhas: <em>Arquivo → Fazer download → Valores separados por vírgula (.csv)</em>.
         Uma linha para cada cor e tamanho, com as colunas{' '}
         <code>nome, categoria, preco, cor, tamanho, quantidade</code> (<code>descricao</code> é opcional).
+        Categorias aceitas: <code>Conjuntos, Body, Camisolas, Pijamas, Fantasias, Personalizados</code>.
         Linhas com o mesmo nome viram uma única peça com várias cores e tamanhos.
         Se a peça já existe, o estoque dela é <strong>atualizado</strong> com o da planilha (a foto fica como está).
         Peças novas entram <strong>sem foto</strong>: edite cada uma e envie a imagem.

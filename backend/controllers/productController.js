@@ -1,10 +1,8 @@
 import mongoose from 'mongoose';
 import { parse } from 'csv-parse/sync';
-import Product, { CATEGORIES, SIZES, makeNameKey } from '../models/Product.js';
+import Product, { CATEGORIES, SIZES, MAX_EXTRA_IMAGES, makeNameKey } from '../models/Product.js';
 import { uploadBuffer, deleteImage } from '../config/cloudinary.js';
-import {
-  normalizeKey, parsePrice, parseSize, parseStock, parseVariants, normalizeCategory,
-} from '../utils/parsers.js';
+import {normalizeKey, parsePrice, parseSize, parseStock, parseVariants, normalizeCategory} from '../utils/parsers.js';
 
 const audit = (admin, action, id) =>
   console.log(`[AUDIT] ${new Date().toISOString()} admin=${admin.username} ação=${action} produto=${id}`);
@@ -28,6 +26,32 @@ const checkId = (id) => {
 const errText = (err) =>
   err.errors ? Object.values(err.errors).map((e) => e.message).join('; ') : err.message;
 
+const badRequest = (msg) => Object.assign(new Error(msg), { status: 400 });
+
+// '["id1","id2"]' ou array  ->  ['id1','id2']
+function parseIdList(value) {
+  if (Array.isArray(value)) return value.map(String);
+  try {
+    const list = JSON.parse(value);
+    return Array.isArray(list) ? list.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+// Envia as fotos adicionais em paralelo. Se alguma falhar, apaga as que já subiram.
+async function uploadExtras(files = []) {
+  const results = await Promise.allSettled(files.map((f) => uploadBuffer(f.buffer)));
+  const done = results
+    .filter((r) => r.status === 'fulfilled')
+    .map((r) => ({ url: r.value.secure_url, publicId: r.value.public_id }));
+  if (done.length !== files.length) {
+    await Promise.all(done.map((d) => deleteImage(d.publicId)));
+    throw badRequest('Não foi possível enviar todas as fotos. Tente novamente.');
+  }
+  return done;
+}
+
 // PÚBLICO: só peças ativas, com foto e com pelo menos uma unidade em estoque
 export async function listPublic(req, res) {
   const filter = { active: true, imageUrl: { $ne: '' } };
@@ -39,7 +63,7 @@ export async function listPublic(req, res) {
 
   const products = await Product.find(filter)
     .sort({ createdAt: -1 })
-    .select('-imagePublicId -nameKey -createdBy -updatedBy -__v')
+    .select('-imagePublicId -extraImages.publicId -nameKey -createdBy -updatedBy -__v')
     .lean();
   res.json(products);
 }
@@ -51,19 +75,29 @@ export async function listAdmin(req, res) {
 }
 
 export async function createProduct(req, res) {
+  const mainFile = req.files?.image?.[0];
+  const extraFiles = req.files?.extraImages || [];
+
   const product = new Product({
     ...pickFields(req.body),
     createdBy: req.admin.username,
     updatedBy: req.admin.username,
   });
-  await product.validate(); // valida antes de enviar a imagem
+  await product.validate(); // valida antes de enviar as imagens
 
-  if (req.file) {
-    const up = await uploadBuffer(req.file.buffer);
-    product.imageUrl = up.secure_url;
-    product.imagePublicId = up.public_id;
+  let mainUp = null;
+  try {
+    if (mainFile) {
+      mainUp = await uploadBuffer(mainFile.buffer);
+      product.imageUrl = mainUp.secure_url;
+      product.imagePublicId = mainUp.public_id;
+    }
+    if (extraFiles.length) product.extraImages = await uploadExtras(extraFiles);
+    await product.save();
+  } catch (err) {
+    if (mainUp) await deleteImage(mainUp.public_id); // não deixa foto órfã no Cloudinary
+    throw err;
   }
-  await product.save();
   audit(req.admin, 'CRIAR', product.id);
   res.status(201).json(product);
 }
@@ -73,19 +107,39 @@ export async function updateProduct(req, res) {
   const product = await Product.findById(req.params.id);
   if (!product) return res.status(404).json({ message: 'Produto não encontrado' });
 
+  const mainFile = req.files?.image?.[0];
+  const extraFiles = req.files?.extraImages || [];
+  const removeIds = parseIdList(req.body.removeExtraIds);
+
   product.set(pickFields(req.body));
   product.updatedBy = req.admin.username;
+
+  // fotos adicionais: tira as marcadas para remover e confere o limite antes de enviar qualquer coisa
+  const removed = product.extraImages.filter((e) => removeIds.includes(e.publicId));
+  const kept = product.extraImages.filter((e) => !removeIds.includes(e.publicId));
+  if (kept.length + extraFiles.length > MAX_EXTRA_IMAGES) {
+    throw badRequest(`Máximo de ${MAX_EXTRA_IMAGES} fotos adicionais por peça.`);
+  }
+  product.extraImages = kept;
   await product.validate();
 
-  let oldPublicId = '';
-  if (req.file) {
-    const up = await uploadBuffer(req.file.buffer);
-    oldPublicId = product.imagePublicId;
-    product.imageUrl = up.secure_url;
-    product.imagePublicId = up.public_id;
+  const oldMainId = mainFile ? product.imagePublicId : '';
+  let mainUp = null;
+  try {
+    if (mainFile) {
+      mainUp = await uploadBuffer(mainFile.buffer);
+      product.imageUrl = mainUp.secure_url;
+      product.imagePublicId = mainUp.public_id;
+    }
+    if (extraFiles.length) product.extraImages.push(...(await uploadExtras(extraFiles)));
+    await product.save();
+  } catch (err) {
+    if (mainUp) await deleteImage(mainUp.public_id);
+    throw err;
   }
-  await product.save();
-  await deleteImage(oldPublicId); // só apaga a antiga depois de salvar com sucesso
+
+  // só apaga as antigas no Cloudinary depois de salvar com sucesso
+  await Promise.all([oldMainId, ...removed.map((e) => e.publicId)].map((id) => deleteImage(id)));
   audit(req.admin, 'ATUALIZAR', product.id);
   res.json(product);
 }
@@ -94,7 +148,7 @@ export async function deleteProduct(req, res) {
   checkId(req.params.id);
   const product = await Product.findByIdAndDelete(req.params.id);
   if (!product) return res.status(404).json({ message: 'Produto não encontrado' });
-  await deleteImage(product.imagePublicId);
+  await Promise.all([product.imagePublicId, ...product.extraImages.map((e) => e.publicId)].map((id) => deleteImage(id)));
   audit(req.admin, 'EXCLUIR', product.id);
   res.json({ message: 'Produto excluído' });
 }

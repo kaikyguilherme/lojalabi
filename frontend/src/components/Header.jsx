@@ -28,7 +28,7 @@ export default function Header() {
       </div>
       <nav className="category-nav" aria-label="Categorias">
         {MENU_CATEGORIES.map((item) => {
-          const value = item === 'Todas' ? '' : item;
+          const value = item;
           const active = pathname === '/' && category === value;
           const to = value ? `/?category=${encodeURIComponent(value)}` : '/';
           return (
