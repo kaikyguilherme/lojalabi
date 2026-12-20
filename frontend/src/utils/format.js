@@ -1,4 +1,5 @@
 export const CATEGORIES = ['Conjuntos', 'Bodies', 'Camisolas', 'Pijamas', 'Fantasias', 'Sutiãs', 'Calcinhas'];
+export const MENU_CATEGORIES = ['Todas', 'Conjuntos', 'Bodies', 'Camisolas', 'Pijamas', 'Fantasias'];
 export const SIZES = ['P', 'M', 'G', 'GG', 'U', '46', '48', '50', '52', '54', '56']; // U = tamanho único
 
 export const sizeLabel = (s) => (s === 'U' ? 'Único' : s);
