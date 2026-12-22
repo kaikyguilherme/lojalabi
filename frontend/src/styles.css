@@ -67,6 +67,7 @@ p { margin: 0; }
 .category-nav::-webkit-scrollbar { display: none; }
 .category-nav a { position: relative; display: flex; min-height: 43px; flex: 0 0 auto; align-items: center; color: var(--text); font-size: 10px; letter-spacing: .12em; text-decoration: none; text-transform: uppercase; }
 .category-nav a:hover, .category-nav a.active { color: var(--wine); }
+.category-nav a.promotion { color: #6d1a36; font-weight: 700; }
 .category-nav a.active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: var(--wine); content: ""; }
 
 /* Catalog */

@@ -1,5 +1,5 @@
-export const CATEGORIES = ['Conjuntos', 'Body', 'Camisolas', 'Pijamas', 'Fantasias', 'Personalizados', 'Sutiãs', 'Calcinhas'];
-export const MENU_CATEGORIES = ['Conjuntos', 'Body', 'Camisolas', 'Pijamas', 'Fantasias', 'Personalizados'];
+export const CATEGORIES = ['Conjuntos', 'Body', 'Camisolas', 'Pijamas', 'Fantasias', 'Personalizados', 'Sexy Shop', 'Promoções', 'Sutiãs', 'Calcinhas'];
+export const MENU_CATEGORIES = ['Conjuntos', 'Body', 'Camisolas', 'Pijamas', 'Fantasias', 'Personalizados', 'Sexy Shop', 'Promoções'];
 export const SIZES = ['P', 'M', 'G', 'GG', 'U', '46', '48', '50', '52', '54', '56']; // U = tamanho único
 
 export const sizeLabel = (s) => (s === 'U' ? 'Único' : s);
@@ -15,9 +15,13 @@ export function buildWhatsAppUrl(items, total) {
   const store = import.meta.env.VITE_STORE_NAME || 'lojalabi';
   const phone = (import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '');
 
-  const lines = items.map(
-    (i) => `• ${i.qty}x ${i.name} (${i.color}, Tam. ${sizeLabel(i.size)}) — ${money(i.price * i.qty)}`
-  );
+  const lines = items.map((i) => {
+    const details = [];
+    if (i.color !== 'Padrão') details.push(i.color);
+    if (!(i.color === 'Padrão' && i.size === 'U')) details.push(`Tam. ${sizeLabel(i.size)}`);
+    const variant = details.length ? ` (${details.join(', ')})` : '';
+    return `• ${i.qty}x ${i.name}${variant} — ${money(i.price * i.qty)}`;
+  });
   const text = [
     `Olá! Gostaria de fazer um pedido na ${store}:`,
     '',

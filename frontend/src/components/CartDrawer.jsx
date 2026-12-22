@@ -34,20 +34,22 @@ export default function CartDrawer() {
                 <strong>{i.name}</strong>
                 <span>{money(i.price)}</span>
                 <div className="cart-controls">
-                  <select
-                    value={`${i.color}|${i.size}`}
-                    onChange={(e) => {
-                      const [c, s] = e.target.value.split('|');
-                      changeVariant(i.key, c, s);
-                    }}
-                    aria-label="Cor e tamanho"
-                  >
-                    {[...i.variants].sort((a, b) => a.color.localeCompare(b.color) || sortBySize(a, b)).map((v) => (
-                      <option key={`${v.color}|${v.size}`} value={`${v.color}|${v.size}`}>
-                        {v.color} · {sizeLabel(v.size)}
-                      </option>
-                    ))}
-                  </select>
+                  {!(i.color === 'Padrão' && i.size === 'U') && (
+                    <select
+                      value={`${i.color}|${i.size}`}
+                      onChange={(e) => {
+                        const [c, s] = e.target.value.split('|');
+                        changeVariant(i.key, c, s);
+                      }}
+                      aria-label="Cor e tamanho"
+                    >
+                      {[...i.variants].sort((a, b) => a.color.localeCompare(b.color) || sortBySize(a, b)).map((v) => (
+                        <option key={`${v.color}|${v.size}`} value={`${v.color}|${v.size}`}>
+                          {v.color} · {sizeLabel(v.size)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <div className="qty">
                     <button onClick={() => setQty(i.key, i.qty - 1)} aria-label="Diminuir">−</button>
                     <span>{i.qty}</span>

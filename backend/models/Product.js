@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 
-export const CATEGORIES = ['Conjuntos', 'Body', 'Camisolas', 'Pijamas', 'Fantasias', 'Personalizados', 'Sutiãs', 'Calcinhas'];
+export const CATEGORIES = [
+  'Conjuntos', 'Body', 'Camisolas', 'Pijamas', 'Fantasias', 'Personalizados', 'Sexy Shop', 'Promoções', 'Sutiãs', 'Calcinhas',
+];
 export const MAX_EXTRA_IMAGES = 5; // além da foto principal (frente)
 export const SIZES = ['P', 'M', 'G', 'GG', 'U', '46', '48', '50', '52', '54', '56']; // U = tamanho único
 

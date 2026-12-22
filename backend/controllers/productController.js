@@ -2,7 +2,9 @@ import mongoose from 'mongoose';
 import { parse } from 'csv-parse/sync';
 import Product, { CATEGORIES, SIZES, MAX_EXTRA_IMAGES, makeNameKey } from '../models/Product.js';
 import { uploadBuffer, deleteImage } from '../config/cloudinary.js';
-import {normalizeKey, parsePrice, parseSize, parseStock, parseVariants, normalizeCategory} from '../utils/parsers.js';
+import {
+  normalizeKey, parsePrice, parseSize, parseStock, parseVariants, normalizeCategory,
+} from '../utils/parsers.js';
 
 const audit = (admin, action, id) =>
   console.log(`[AUDIT] ${new Date().toISOString()} admin=${admin.username} ação=${action} produto=${id}`);
@@ -166,7 +168,8 @@ const FIELD_KEYS = {
   tamanho: ['tamanho', 'tam'],
   quantidade: ['quantidade', 'qtd', 'estoque'],
 };
-const REQUIRED = ['nome', 'categoria', 'preco', 'cor', 'tamanho', 'quantidade'];
+// cor e tamanho são opcionais: sem cor vira "Padrão" e sem tamanho vira "U" (único), como em gel ou vibrador
+const REQUIRED = ['nome', 'categoria', 'preco', 'quantidade'];
 
 const pick = (row, field) => {
   for (const k of FIELD_KEYS[field]) {
@@ -221,15 +224,15 @@ export async function importCsv(req, res) {
     const name = pick(row, 'nome').replace(/\s+/g, ' ');
     const category = normalizeCategory(pick(row, 'categoria'));
     const price = parsePrice(pick(row, 'preco'));
-    const color = pick(row, 'cor').replace(/\s+/g, ' ');
-    const size = parseSize(pick(row, 'tamanho'));
+    const color = pick(row, 'cor').replace(/\s+/g, ' ') || 'Padrão';
+    const rawSize = pick(row, 'tamanho');
+    const size = rawSize ? parseSize(rawSize) : 'U';
     const stock = parseStock(pick(row, 'quantidade'));
 
     const problems = [];
     if (!name) problems.push('nome vazio');
     if (!category) problems.push(`categoria inválida ("${pick(row, 'categoria')}")`);
     if (!Number.isFinite(price) || price < 0) problems.push('preço inválido');
-    if (!color) problems.push('cor vazia');
     if (!size) problems.push(`tamanho inválido ("${pick(row, 'tamanho')}")`);
     if (Number.isNaN(stock)) problems.push('quantidade inválida');
     if (problems.length) {

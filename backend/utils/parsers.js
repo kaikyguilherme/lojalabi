@@ -56,6 +56,11 @@ const CATEGORY_MAP = Object.fromEntries(
     return [[base, c], [base.replace(/s$/, ''), c]]; // aceita singular
   })
 );
-Object.assign(CATEGORY_MAP, { body: 'Body', bodies: 'Body', bodys: 'Body', trio: 'Conjuntos', kit: 'Conjuntos' });
+Object.assign(CATEGORY_MAP, {
+  body: 'Body', bodies: 'Body', bodys: 'Body',
+  trio: 'Conjuntos', kit: 'Conjuntos',
+  promo: 'Promoções', promocao: 'Promoções', promocoes: 'Promoções',
+  'sexy shop': 'Sexy Shop', sexyshop: 'Sexy Shop', 'sex shop': 'Sexy Shop', sexshop: 'Sexy Shop',
+});
 
 export const normalizeCategory = (value) => CATEGORY_MAP[normalizeKey(value)] || null;

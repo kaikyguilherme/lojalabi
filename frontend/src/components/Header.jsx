@@ -32,7 +32,12 @@ export default function Header() {
           const active = pathname === '/' && category === value;
           const to = value ? `/?category=${encodeURIComponent(value)}` : '/';
           return (
-            <Link key={item} to={to} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}>
+            <Link
+              key={item}
+              to={to}
+              className={[active && 'active', item === 'Promoções' && 'promotion'].filter(Boolean).join(' ')}
+              aria-current={active ? 'page' : undefined}
+            >
               {item}
             </Link>
           );

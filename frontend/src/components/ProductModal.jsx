@@ -15,10 +15,15 @@ export default function ProductModal({ product, onClose, isNew }) {
     () => [...new Set(product.variants.filter((variant) => variant.stock > 0).map((variant) => variant.color))],
     [product.variants]
   );
-  const [color, setColor] = useState(colors.length === 1 ? colors[0] : '');
-  const [size, setSize] = useState('');
+  const initialColor = colors.length === 1 ? colors[0] : '';
+  const initialOptions = product.variants.filter((variant) => variant.color === initialColor);
+  const initialSize = initialOptions.length === 1 && initialOptions[0].size === 'U' ? 'U' : '';
+  const [color, setColor] = useState(initialColor);
+  const [size, setSize] = useState(initialSize);
   const [warning, setWarning] = useState('');
   const options = product.variants.filter((variant) => variant.color === color).sort(sortBySize);
+  const hasSingleUniqueSize = options.length === 1 && options[0].size === 'U';
+  const hasColorChoice = !(colors.length === 1 && colors[0] === 'Padrão');
   const selected = options.find((variant) => variant.size === size);
 
   useEffect(() => {
@@ -182,29 +187,37 @@ export default function ProductModal({ product, onClose, isNew }) {
               <p className="modal-price">{money(product.price)}</p>
               {product.description && <p className="modal-description">{product.description}</p>}
 
-              <div className="choice-group">
-                <h3>Cor</h3>
-                {colors.length ? (
-                  <div className="color-chips" role="group" aria-label="Cor">
-                    {colors.map((item) => (
-                      <button
-                        key={item}
-                        className={`color-chip ${color === item ? 'active' : ''}`}
-                        type="button"
-                        aria-pressed={color === item}
-                        onClick={() => { setColor(item); setSize(''); setWarning(''); }}
-                      >
-                        {item}
-                      </button>
-                    ))}
-                  </div>
-                ) : <p className="muted">Sem estoque disponível.</p>}
-              </div>
+              {hasColorChoice && (
+                <div className="choice-group">
+                  <h3>Cor</h3>
+                  {colors.length ? (
+                    <div className="color-chips" role="group" aria-label="Cor">
+                      {colors.map((item) => (
+                        <button
+                          key={item}
+                          className={`color-chip ${color === item ? 'active' : ''}`}
+                          type="button"
+                          aria-pressed={color === item}
+                          onClick={() => {
+                            const colorOptions = product.variants.filter((variant) => variant.color === item);
+                            setColor(item);
+                            setSize(colorOptions.length === 1 && colorOptions[0].size === 'U' ? 'U' : '');
+                            setWarning('');
+                          }}
+                        >
+                          {item}
+                        </button>
+                      ))}
+                    </div>
+                  ) : <p className="muted">Sem estoque disponível.</p>}
+                </div>
+              )}
 
               <div className="choice-group">
                 <h3>Tamanho</h3>
                 <div className="sizes" role="group" aria-label="Tamanho">
-                  {color && options.map((variant) => (
+                  {hasSingleUniqueSize && <span>Tamanho único</span>}
+                  {color && !hasSingleUniqueSize && options.map((variant) => (
                     <button
                       key={variant.size}
                       className={`size ${size === variant.size ? 'active' : ''}`}
